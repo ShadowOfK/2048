@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2048 Game with Media</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="controls">
+                <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*,video/*">
+                <label for="folderInput" class="folder-btn">Select Media Folder</label>
+                <button id="restartBtn" class="restart-btn">Restart Game</button>
+                <div class="score-container">
+                    <div class="score-box">
+                        <div class="score-label">Score</div>
+                        <div id="score">0</div>
+                    </div>
+                    <div class="score-box">
+                        <div class="score-label">Best</div>
+                        <div id="best">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <div class="media-panel">
+                <div class="media-info">
+                    <h3>Current Level: <span id="currentLevel">2</span></h3>
+                    <p id="mediaStatus">Select a folder to display media</p>
+                    <div class="media-controls">
+                        <button id="mediaFullscreenBtn" class="media-btn">🔍 Media Fullscreen</button>
+                    </div>
+                    <div class="media-rotation-settings">
+                        <h4>Cell Media Rotation:</h4>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="mediaRotation" value="no" checked>
+                                <span class="radio-custom"></span>
+                                Static (No rotation)
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="mediaRotation" value="10k">
+                                <span class="radio-custom"></span>
+                                Every 10k points
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="mediaRotation" value="15k">
+                                <span class="radio-custom"></span>
+                                Every 15k points
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div id="mediaContainer">
+                    <div class="placeholder">
+                        <p>📁 Select a folder with photos and videos</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="game-panel">
+                <div class="game-controls">
+                    <button id="undoBtn" class="control-btn">↶ Undo (Ctrl+Z)</button>
+                    <button id="saveBtn" class="control-btn">💾 Save Game</button>
+                    <button id="loadBtn" class="control-btn">📁 Load Game</button>
+                    <button id="gameFullscreenBtn" class="control-btn">⛶ Game Fullscreen</button>
+                    <button id="focusModeBtn" class="control-btn">🎯 Focus Mode</button>
+                </div>
+                <div id="gameContainer">
+                    <div id="gameGrid"></div>
+                    <div id="gameOverlay" class="overlay hidden">
+                        <div class="overlay-content">
+                            <h2 id="overlayTitle">Game Over!</h2>
+                            <p id="overlayMessage">Try again to beat your score!</p>
+                            <button id="tryAgainBtn" class="try-again-btn">Try Again</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
