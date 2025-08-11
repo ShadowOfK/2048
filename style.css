@@ -301,12 +301,33 @@ body {
     transition: all 0.3s;
     flex: 1;
     min-width: 100px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .control-btn:hover {
     background: #2c3e50;
     transform: translateY(-1px);
 }
+
+.control-btn:active {
+    background: #1e2328;
+    transform: translateY(0);
+}
+
+/* Touch device improvements */
+@media (hover: none) {
+    .control-btn:hover {
+        transform: none;
+    }
+    
+    .control-btn:active {
+        background: #1e2328;
+        transform: scale(0.95);
+    }
+}
+
 
 /* Media Modal Styles */
 .media-modal-overlay {
@@ -377,12 +398,9 @@ body {
 
 #gameContainer {
     position: relative;
-    background: #bbada0;
     border-radius: 10px;
     padding: 10px;
     margin-bottom: 20px;
-    opacity: 0.7;
-
 }
 
 #gameGrid {
@@ -391,7 +409,7 @@ body {
     grid-template-rows: repeat(6, 1fr);
     gap: 10px;
     width: 100%;
-    height: 1000px;
+    height: 70vh;
 }
 
 .tile {
@@ -543,10 +561,12 @@ body {
 .focus-mode .game-panel {
     flex: none;
     width: 740px;
+    max-width: 95vw;
     height: 90vh;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    margin: 0 auto;
 }
 
 .focus-mode #gameContainer {
@@ -568,6 +588,10 @@ body {
 .focus-mode .game-controls {
     margin-bottom: 15px;
     flex-shrink: 0;
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
 }
 
 /* Focus mode background media */
@@ -588,11 +612,12 @@ body {
 }
 
 .focus-mode #gameContainer {
-    background: rgba(187, 173, 160, 0.8);
+    /* background: rgba(187, 173, 160, 0.8); */
     backdrop-filter: blur(2px);
 }
 
-@media (max-width: 768px) {
+/* Mobile and Tablet Responsiveness */
+@media (max-width: 1024px) {
     .game-area {
         flex-direction: column;
     }
@@ -602,23 +627,182 @@ body {
         max-width: 100%;
     }
     
-    #gameGrid {
-        height: 360px;
+    .game-panel {
+        min-width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    body {
+        padding: 5px;
     }
     
-    .tile {
-        font-size: 18px;
+    .container {
+        padding: 10px;
+        max-width: 100vw;
     }
     
-    .tile.tile-128, .tile.tile-256, .tile.tile-512 {
-        font-size: 16px;
+    .controls {
+        gap: 8px;
     }
     
-    .tile.tile-1024, .tile.tile-2048, .tile.tile-4096, .tile.tile-8192 {
+    .folder-btn, .restart-btn {
+        padding: 10px 16px;
         font-size: 14px;
     }
     
-    .tile.tile-16384, .tile.tile-32768, .tile.tile-65536 {
+    .score-container {
+        gap: 10px;
+    }
+    
+    .score-box {
+        padding: 6px 12px;
+        min-width: 50px;
+    }
+    
+    #score, #best {
+        font-size: 14px;
+    }
+    
+    .game-area {
+        flex-direction: column;
+        height: auto;
+        gap: 15px;
+    }
+    
+    .media-panel, .game-panel {
+        min-width: 100%;
+        max-width: 100%;
+    }
+    
+    .media-panel {
+        padding: 12px;
+    }
+    
+    #gameGrid {
+        height: min(70vw, 400px);
+        gap: 6px;
+    }
+    
+    .tile {
+        font-size: 16px;
+    }
+    
+    .tile.tile-128, .tile.tile-256, .tile.tile-512 {
+        font-size: 14px;
+    }
+    
+    .tile.tile-1024, .tile.tile-2048, .tile.tile-4096, .tile.tile-8192 {
         font-size: 12px;
+    }
+    
+    .tile.tile-16384, .tile.tile-32768, .tile.tile-65536 {
+        font-size: 10px;
+    }
+    
+    .tile.tile-131072, .tile.tile-262144, .tile.tile-524288,
+    .tile.tile-1048576, .tile.tile-2097152, .tile.tile-4194304,
+    .tile.tile-8388608, .tile.tile-16777216, .tile.tile-33554432 {
+        font-size: 8px;
+    }
+    
+    .game-controls {
+        gap: 4px;
+    }
+    
+    .control-btn {
+        padding: 6px 8px;
+        font-size: 10px;
+        min-width: 60px;
+        flex: 1;
+    }
+    
+    /* Focus mode adjustments for mobile */
+    .focus-mode .game-panel {
+        width: 100%;
+        max-width: 100vw;
+        height: 100vh;
+        padding: 10px;
+    }
+    
+    .focus-mode #gameGrid {
+        height: min(80vw, 80vh);
+        max-height: none;
+    }
+    
+    .focus-mode #gameContainer {
+        min-height: calc(100vh - 140px);
+    }
+    
+    .focus-mode .game-controls {
+        margin-bottom: 10px;
+        gap: 4px;
+    }
+    
+    .focus-mode .control-btn {
+        padding: 8px 6px;
+        font-size: 9px;
+        min-width: 50px;
+    }
+}
+
+@media (max-width: 480px) {
+    .controls {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .folder-btn, .restart-btn {
+        width: 100%;
+        max-width: 250px;
+    }
+    
+    .control-btn {
+        font-size: 9px;
+        padding: 6px 4px;
+        min-width: 45px;
+    }
+    
+    .focus-mode .control-btn {
+        font-size: 8px;
+        padding: 6px 3px;
+        min-width: 40px;
+    }
+    
+    .tile {
+        font-size: 14px;
+    }
+    
+    .tile.tile-128, .tile.tile-256, .tile.tile-512 {
+        font-size: 12px;
+    }
+    
+    .tile.tile-1024, .tile.tile-2048, .tile.tile-4096, .tile.tile-8192 {
+        font-size: 10px;
+    }
+    
+    .tile.tile-16384, .tile.tile-32768, .tile.tile-65536 {
+        font-size: 8px;
+    }
+    
+    .tile.tile-131072, .tile.tile-262144, .tile.tile-524288,
+    .tile.tile-1048576, .tile.tile-2097152, .tile.tile-4194304,
+    .tile.tile-8388608, .tile.tile-16777216, .tile.tile-33554432 {
+        font-size: 6px;
+    }
+}
+
+/* Landscape orientation adjustments for mobile */
+@media (max-width: 768px) and (orientation: landscape) {
+    .focus-mode .game-panel {
+        height: 95vh;
+    }
+    
+    .focus-mode #gameGrid {
+        height: min(70vh, 60vw);
+    }
+    
+    .focus-mode #gameContainer {
+        min-height: calc(95vh - 100px);
     }
 }
