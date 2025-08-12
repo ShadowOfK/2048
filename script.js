@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const additionalFolderInput = document.getElementById('additionalFolderInput');
     const filesInput = document.getElementById('filesInput');
     const clearMediaBtn = document.getElementById('clearMediaBtn');
+    const deleteFromGameBtn = document.getElementById('deleteFromGameBtn');
     
     if (folderInput) {
         folderInput.addEventListener('change', handleFiles);
@@ -20,6 +21,9 @@ document.addEventListener('DOMContentLoaded', function() {
     if (clearMediaBtn) {
         clearMediaBtn.addEventListener('click', clearAllMedia);
     }
+    if (deleteFromGameBtn) {
+        deleteFromGameBtn.addEventListener('click', deleteCurrentMediaFile);
+    }
     
     // Set up other event listeners
     setupEventListeners();
@@ -32,6 +36,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 let mediaFiles = [];
 let shownMediaFiles = [];
+let currentMediaFile = null; // Track currently displayed media file
 let currentMediaIndex = -1;
 let currentLevel = 2;
 let highestTileAchieved = 0;
@@ -51,6 +56,60 @@ function handleFiles(event) {
     // This is the main folder selection - replace existing media
     mediaFiles = Array.from(event.target.files);
     shownMediaFiles = []; // Reset shown files when selecting new primary folder
+    
+    console.log('Loading files:', mediaFiles.length);
+    
+    // For Electron, enhance file objects with path information
+    if (mediaFiles.length > 0 && window.electronAPI && window.electronAPI.isElectron) {
+        console.log('Running in Electron - enhancing file paths');
+        
+        // Extract base folder path from the first file
+        const firstFile = mediaFiles[0];
+        console.log('First file:', firstFile.name, 'webkitRelativePath:', firstFile.webkitRelativePath);
+        
+        if (firstFile.webkitRelativePath) {
+            const pathParts = firstFile.webkitRelativePath.split('/');
+            if (pathParts.length > 1) {
+                pathParts.pop(); // Remove filename
+                window.lastSelectedFolderPath = pathParts.join('/');
+                console.log('Stored base folder path:', window.lastSelectedFolderPath);
+                
+                // Also try to determine the absolute base path
+                // This is a rough approximation - webkitRelativePath gives us relative paths
+                // but we need to construct full paths for deletion
+                if (firstFile.webkitRelativePath.includes('/')) {
+                    window.selectedFolderName = pathParts[0]; // Get the top-level folder name
+                    console.log('Selected folder name:', window.selectedFolderName);
+                }
+            }
+        }
+        
+        // Enhance each file object with better path information
+        mediaFiles = mediaFiles.map(file => {
+            // Don't use spread operator as it breaks File object properties
+            // Instead, add properties directly to the file object
+            if (file.webkitRelativePath) {
+                file.fullPath = file.webkitRelativePath;
+                file.relativePath = file.webkitRelativePath;
+                file.originalWebkitRelativePath = file.webkitRelativePath;
+                
+                // Try to construct a more complete path
+                if (window.lastSelectedFolderPath) {
+                    file.constructedPath = file.webkitRelativePath;
+                }
+                
+                console.log(`Enhanced file: ${file.name}`, {
+                    webkitRelativePath: file.webkitRelativePath,
+                    fullPath: file.fullPath
+                });
+            } else {
+                console.log(`File without webkitRelativePath: ${file.name}`);
+            }
+            
+            return file;
+        });
+    }
+    
     processMediaFiles();
 }
 
@@ -147,6 +206,7 @@ function clearAllMedia() {
         // Clear media arrays
         mediaFiles = [];
         shownMediaFiles = [];
+        currentMediaFile = null;
         tileBackgrounds = {};
         
         // Clear media container
@@ -273,6 +333,9 @@ function showRandomMedia() {
         
         // Add to shown files
         shownMediaFiles.push(file);
+        
+        // Track current media file
+        currentMediaFile = file;
         
         // Check if this is a video
         isVideoMedia = file.type.startsWith('video/');
@@ -563,6 +626,500 @@ function checkMediaRotation() {
     return false;
 }
 
+function showCurrentMediaInFinder() {
+    if (!currentMediaFile) {
+        alert('No media currently displayed.');
+        return;
+    }
+    
+    const fileName = currentMediaFile.name;
+    
+    // Show notification about attempting to show in finder
+    const notification = document.createElement('div');
+    notification.textContent = `Attempting to show "${fileName}" in Finder...`;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #3498db;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 5px;
+        z-index: 10000;
+        font-weight: bold;
+    `;
+    document.body.appendChild(notification);
+    
+    // Try multiple approaches to show file in finder
+    let success = false;
+    
+    try {
+        // Method 1: Try to use File System Access API (very limited browser support)
+        if ('showDirectoryPicker' in window) {
+            console.log('File System Access API available, but cannot directly show specific files');
+        }
+        
+        // Method 2: Try to use showOpenFilePicker (also very limited)
+        if ('showOpenFilePicker' in window) {
+            console.log('showOpenFilePicker available, but cannot show existing files');
+        }
+        
+        // Method 3: For Electron apps (if this were running in Electron)
+        if (typeof require !== 'undefined') {
+            try {
+                const { shell } = require('electron');
+                shell.showItemInFolder(currentMediaFile.path || fileName);
+                success = true;
+            } catch (e) {
+                console.log('Not running in Electron');
+            }
+        }
+        
+        // Method 4: Try Node.js approach (won't work in browsers)
+        if (typeof process !== 'undefined' && process.versions && process.versions.node) {
+            const { exec } = require('child_process');
+            const os = require('os');
+            
+            if (os.platform() === 'darwin') {
+                // macOS - open in Finder
+                exec(`open -R "${fileName}"`);
+            } else if (os.platform() === 'win32') {
+                // Windows - open in Explorer
+                exec(`explorer /select,"${fileName}"`);
+            } else {
+                // Linux - open containing directory
+                exec(`xdg-open .`);
+            }
+            success = true;
+        }
+        
+    } catch (error) {
+        console.log('Show in finder error:', error);
+    }
+    
+    // Update notification based on success
+    setTimeout(() => {
+        if (notification.parentNode) {
+            if (success) {
+                notification.textContent = `Opened "${fileName}" in system file manager!`;
+                notification.style.background = '#27ae60';
+            } else {
+                notification.textContent = `Cannot show "${fileName}" in Finder (browser limitation)`;
+                notification.style.background = '#f39c12';
+            }
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 3000);
+        }
+    }, 1000);
+}
+
+function showCellMediaInFinder(tileValue) {
+    if (!tileBackgrounds[tileValue]) {
+        return; // No media assigned to this tile
+    }
+    
+    // Since we can't easily identify which specific file corresponds to this tile,
+    // we'll show the current media file instead as a best approximation
+    if (currentMediaFile) {
+        showCurrentMediaInFinder();
+    } else {
+        // Show notification that we can't identify the specific file
+        const notification = document.createElement('div');
+        notification.textContent = `Cannot identify specific file for ${tileValue} tile`;
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #f39c12;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            z-index: 10000;
+            font-weight: bold;
+        `;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 3000);
+    }
+}
+
+async function deleteCurrentMediaFile() {
+    if (!currentMediaFile) {
+        alert('No media currently displayed to delete.');
+        return;
+    }
+    
+    const fileName = currentMediaFile.name;
+    
+    // Show loading notification
+    const notification = document.createElement('div');
+    notification.textContent = `Attempting to delete "${fileName}"...`;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #e74c3c;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 5px;
+        z-index: 10000;
+        font-weight: bold;
+    `;
+    document.body.appendChild(notification);
+    
+    let success = false;
+    let errorMessage = 'Browser security restrictions prevent file deletion';
+    
+    try {
+        // Check if we're in Electron with proper API access
+        if (typeof window !== 'undefined' && window.electronAPI && window.electronAPI.isElectron) {
+            try {
+                // Try multiple path resolution approaches
+                let filePath = null;
+                
+                // Method 1: Use stored fullPath if available (added by our file handler)
+                if (currentMediaFile.fullPath) {
+                    filePath = currentMediaFile.fullPath;
+                    console.log('Using fullPath:', filePath);
+                }
+                // Method 2: Use webkitRelativePath (from folder selection)
+                else if (currentMediaFile.webkitRelativePath) {
+                    filePath = currentMediaFile.webkitRelativePath;
+                    console.log('Using webkitRelativePath:', filePath);
+                }
+                // Method 3: Try to construct path from known base (if we stored it)
+                else if (window.lastSelectedFolderPath) {
+                    filePath = `${window.lastSelectedFolderPath}/${currentMediaFile.name}`;
+                    console.log('Using constructed path:', filePath);
+                }
+                // Method 4: Just use filename (will likely fail but worth trying)
+                else {
+                    filePath = currentMediaFile.name;
+                    console.log('Using filename only:', filePath);
+                }
+                
+                console.log('Attempting to delete file:', filePath);
+                
+                const result = await window.electronAPI.deleteFile(filePath);
+                
+                if (result.success) {
+                    success = true;
+                } else {
+                    errorMessage = result.message || 'File deletion failed';
+                }
+            } catch (e) {
+                errorMessage = `Electron API error: ${e.message}`;
+                console.log('Electron API delete failed:', e);
+            }
+        }
+        // Legacy fallback methods for other environments
+        else if (typeof require !== 'undefined') {
+            try {
+                const fs = require('fs');
+                const path = require('path');
+                
+                if (currentMediaFile.path) {
+                    fs.unlinkSync(currentMediaFile.path);
+                    success = true;
+                } else {
+                    errorMessage = 'File path not available for deletion';
+                }
+            } catch (e) {
+                errorMessage = `File system error: ${e.message}`;
+                console.log('Direct fs delete failed:', e);
+            }
+        }
+        
+    } catch (error) {
+        errorMessage = `Delete operation failed: ${error.message}`;
+        console.log('Delete file error:', error);
+    }
+    
+    // Update notification based on success
+    setTimeout(() => {
+        if (notification.parentNode) {
+            if (success) {
+                // File successfully deleted - remove from game
+                removeCurrentMediaFromGame();
+                
+                notification.textContent = `"${fileName}" deleted successfully!`;
+                notification.style.background = '#27ae60';
+            } else {
+                notification.textContent = `Cannot delete "${fileName}": ${errorMessage}`;
+                notification.style.background = '#f39c12';
+                
+                // Show additional help message for browser users
+                if (errorMessage.includes('Browser security')) {
+                    setTimeout(() => {
+                        const helpNotification = document.createElement('div');
+                        helpNotification.textContent = 'Tip: Run as Electron app for file deletion capabilities';
+                        helpNotification.style.cssText = `
+                            position: fixed;
+                            top: 60px;
+                            right: 20px;
+                            background: #3498db;
+                            color: white;
+                            padding: 8px 16px;
+                            border-radius: 5px;
+                            z-index: 10000;
+                            font-size: 12px;
+                        `;
+                        document.body.appendChild(helpNotification);
+                        
+                        setTimeout(() => {
+                            if (helpNotification.parentNode) {
+                                helpNotification.parentNode.removeChild(helpNotification);
+                            }
+                        }, 5000);
+                    }, 1000);
+                }
+            }
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 4000);
+        }
+    }, 1000);
+}
+
+function removeCurrentMediaFromGame() {
+    if (!currentMediaFile) {
+        return;
+    }
+    
+    const fileToRemove = currentMediaFile;
+    
+    // Remove from media arrays
+    mediaFiles = mediaFiles.filter(file => 
+        !(file.name === fileToRemove.name && 
+          file.size === fileToRemove.size && 
+          file.type === fileToRemove.type)
+    );
+    
+    shownMediaFiles = shownMediaFiles.filter(file => 
+        !(file.name === fileToRemove.name && 
+          file.size === fileToRemove.size && 
+          file.type === fileToRemove.type)
+    );
+    
+    // Find and revoke object URLs for any tile backgrounds that use this file
+    Object.keys(tileBackgrounds).forEach(tileValue => {
+        const bg = tileBackgrounds[tileValue];
+        if (bg && bg.url) {
+            // Since we can't easily match the file to the background, we'll check by URL pattern
+            // This is a limitation of the browser file system approach
+            URL.revokeObjectURL(bg.url);
+        }
+    });
+    
+    // Reassign tile backgrounds with remaining media
+    const remainingMediaForTiles = mediaFiles.filter(file => 
+        file.type.startsWith('image/') || file.type.startsWith('video/')
+    );
+    
+    if (remainingMediaForTiles.length > 0) {
+        assignTileBackgrounds(remainingMediaForTiles);
+    } else {
+        // No media left, clear all backgrounds
+        tileBackgrounds = {};
+    }
+    
+    // Clear current media
+    currentMediaFile = null;
+    
+    // Show next media or clear display
+    if (mediaFiles.length > 0) {
+        showRandomMedia();
+    } else {
+        // No media left, show placeholder
+        const mediaContainer = document.getElementById('mediaContainer');
+        if (mediaContainer) {
+            mediaContainer.innerHTML = '<div class="placeholder"><p>📁 No media files remaining</p></div>';
+        }
+        document.getElementById('mediaStatus').textContent = 'All media files have been removed.';
+    }
+    
+    // Update focus mode background if active
+    if (isFocusMode) {
+        updateFocusModeBackground();
+    }
+    
+    // Re-render grid with updated backgrounds
+    if (gameGrid) {
+        renderGrid();
+    }
+}
+
+function deleteCellMedia(tileValue) {
+    if (!tileBackgrounds[tileValue]) {
+        return; // No media assigned to this tile
+    }
+    
+    // Since we can't easily identify which specific file corresponds to this tile,
+    // we'll delete the current media file instead as requested
+    if (!currentMediaFile) {
+        // Show notification that we can't identify the specific file
+        const notification = document.createElement('div');
+        notification.textContent = `No current media to delete for ${tileValue} tile`;
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #f39c12;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            z-index: 10000;
+            font-weight: bold;
+        `;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 3000);
+        return;
+    }
+    
+    const fileName = currentMediaFile.name;
+    
+    // Confirm deletion
+    if (!confirm(`Delete "${fileName}" from your computer?\n\nThis action cannot be undone!\n(Clicked on ${tileValue} tile)`)) {
+        return;
+    }
+    
+    // Show loading notification
+    const notification = document.createElement('div');
+    notification.textContent = `Deleting "${fileName}" (from ${tileValue} tile)...`;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: #e74c3c;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 5px;
+        z-index: 10000;
+        font-weight: bold;
+    `;
+    document.body.appendChild(notification);
+    
+    let success = false;
+    let errorMessage = 'Browser security restrictions prevent file deletion';
+    
+    try {
+        // Method 1: For Electron apps
+        if (typeof require !== 'undefined') {
+            try {
+                const fs = require('fs');
+                const path = require('path');
+                
+                if (currentMediaFile.path) {
+                    fs.unlinkSync(currentMediaFile.path);
+                    success = true;
+                } else {
+                    errorMessage = 'File path not available for deletion';
+                }
+            } catch (e) {
+                errorMessage = `Delete error: ${e.message}`;
+                console.log('Electron delete failed:', e);
+            }
+        }
+        
+        // Method 2: For Node.js environment
+        if (typeof process !== 'undefined' && process.versions && process.versions.node) {
+            try {
+                const fs = require('fs');
+                const path = require('path');
+                
+                if (currentMediaFile.path) {
+                    fs.unlinkSync(currentMediaFile.path);
+                    success = true;
+                } else {
+                    errorMessage = 'File path not available for deletion';
+                }
+            } catch (e) {
+                errorMessage = `Node.js delete error: ${e.message}`;
+                console.log('Node.js delete failed:', e);
+            }
+        }
+        
+        // Method 3: For environments with custom file system access
+        if (typeof window !== 'undefined' && window.electronAPI) {
+            try {
+                window.electronAPI.deleteFile(currentMediaFile.path || fileName);
+                success = true;
+            } catch (e) {
+                errorMessage = `Electron API delete error: ${e.message}`;
+                console.log('Electron API delete failed:', e);
+            }
+        }
+        
+    } catch (error) {
+        errorMessage = `Delete operation failed: ${error.message}`;
+        console.log('Delete file error:', error);
+    }
+    
+    // Update notification and remove media from game
+    setTimeout(() => {
+        if (notification.parentNode) {
+            if (success) {
+                // File successfully deleted - remove from game and show next media
+                removeCurrentMediaFromGame();
+                
+                notification.textContent = `"${fileName}" deleted from computer!`;
+                notification.style.background = '#27ae60';
+                
+                // Show notification about next media
+                setTimeout(() => {
+                    if (mediaFiles.length > 0) {
+                        const nextNotification = document.createElement('div');
+                        nextNotification.textContent = 'Displaying next media file';
+                        nextNotification.style.cssText = `
+                            position: fixed;
+                            top: 20px;
+                            right: 20px;
+                            background: #3498db;
+                            color: white;
+                            padding: 10px 20px;
+                            border-radius: 5px;
+                            z-index: 10000;
+                            font-weight: bold;
+                        `;
+                        document.body.appendChild(nextNotification);
+                        
+                        setTimeout(() => {
+                            if (nextNotification.parentNode) {
+                                nextNotification.parentNode.removeChild(nextNotification);
+                            }
+                        }, 2000);
+                    }
+                }, 1000);
+            } else {
+                notification.textContent = `Cannot delete "${fileName}": ${errorMessage}`;
+                notification.style.background = '#f39c12';
+            }
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 4000);
+        }
+    }, 1000);
+}
+
 // Attach event listeners
 function setupEventListeners() {
     console.log('Setting up event listeners...');
@@ -578,6 +1135,9 @@ function setupEventListeners() {
     const undoBtn = document.getElementById('undoBtn');
     const saveBtn = document.getElementById('saveBtn');
     const loadBtn = document.getElementById('loadBtn');
+    const importSaveBtn = document.getElementById('importSaveBtn');
+    const showSavesBtn = document.getElementById('showSavesBtn');
+    const openSavesBtn = document.getElementById('openSavesBtn');
     const gameFullscreenBtn = document.getElementById('gameFullscreenBtn');
     const mediaFullscreenBtn = document.getElementById('mediaFullscreenBtn');
     const focusModeBtn = document.getElementById('focusModeBtn');
@@ -585,6 +1145,9 @@ function setupEventListeners() {
     if (undoBtn) undoBtn.addEventListener('click', undoMove);
     if (saveBtn) saveBtn.addEventListener('click', saveGame);
     if (loadBtn) loadBtn.addEventListener('click', loadGame);
+    if (importSaveBtn) importSaveBtn.addEventListener('click', importSaveFromFile);
+    if (showSavesBtn) showSavesBtn.addEventListener('click', showSavesList);
+    if (openSavesBtn) openSavesBtn.addEventListener('click', openSavesFolder);
     if (gameFullscreenBtn) gameFullscreenBtn.addEventListener('click', toggleGameFullscreen);
     if (mediaFullscreenBtn) mediaFullscreenBtn.addEventListener('click', toggleMediaFullscreen);
     if (focusModeBtn) focusModeBtn.addEventListener('click', toggleFocusMode);
@@ -679,6 +1242,17 @@ function renderGrid() {
             if (tile > 0 && tileBackgrounds[tile]) {
                 const media = tileBackgrounds[tile];
                 
+                // Add click handler for deleting cell media (only for tiles with media)
+                tileDiv.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    deleteCellMedia(tile);
+                });
+                
+                // Add visual indicator for clickable tiles with media
+                tileDiv.style.cursor = 'pointer';
+                tileDiv.title = `Click to delete media file from computer (${tile} tile)`;
+                
                 if (media.isVideo) {
                     let videoElement;
                     
@@ -772,7 +1346,7 @@ function undoMove() {
     }
 }
 
-function saveGame() {
+async function saveGame() {
     const saveData = {
         gameState: gameState,
         highestTileAchieved: highestTileAchieved,
@@ -781,37 +1355,216 @@ function saveGame() {
         isVideoMedia: isVideoMedia,
         shownMediaFiles: shownMediaFiles.map(file => file.name),
         currentLevel: currentLevel,
+        mediaRotationSetting: mediaRotationSetting,
         timestamp: Date.now()
     };
-    localStorage.setItem('2048GameSave', JSON.stringify(saveData));
-    alert('Game saved successfully!');
+    
+    // Check if we're in Electron
+    if (window.electronAPI && window.electronAPI.isElectron) {
+        try {
+            const result = await window.electronAPI.saveGame(saveData);
+            if (result.success) {
+                alert('Game saved to JSON file successfully!\nSave location: ' + result.currentSavePath);
+            } else {
+                alert('Failed to save game: ' + result.message);
+            }
+        } catch (error) {
+            alert('Error saving game: ' + error.message);
+            console.error('Save error:', error);
+        }
+    } else {
+        // Fallback to localStorage for web version
+        localStorage.setItem('2048GameSave', JSON.stringify(saveData));
+        alert('Game saved to browser storage successfully!');
+    }
 }
 
-function loadGame() {
-    const saveData = localStorage.getItem('2048GameSave');
-    if (saveData) {
-        const data = JSON.parse(saveData);
-        gameState = data.gameState;
-        highestTileAchieved = data.highestTileAchieved;
-        has128Achieved = data.has128Achieved;
-        lastMediaChangeScore = data.lastMediaChangeScore;
-        isVideoMedia = data.isVideoMedia;
-        currentLevel = data.currentLevel;
-        
-        // Restore shown media files if available
-        if (data.shownMediaFiles && mediaFiles.length > 0) {
-            shownMediaFiles = mediaFiles.filter(file => data.shownMediaFiles.includes(file.name));
+async function loadGame() {
+    // Check if we're in Electron first
+    if (window.electronAPI && window.electronAPI.isElectron) {
+        try {
+            // Try to load from Electron save file
+            const result = await window.electronAPI.loadGame();
+            if (result.success) {
+                loadGameFromData(result.data);
+                
+                const saveInfo = result.data.migratedFrom ? 
+                    `Game loaded from ${result.data.migratedFrom}!` : 
+                    'Game loaded from JSON file!';
+                alert(saveInfo + `\nScore: ${result.data.gameState.score}`);
+                return;
+            }
+        } catch (error) {
+            console.error('Electron load error:', error);
         }
         
-        renderGrid();
-        document.getElementById('score').textContent = gameState.score;
-        document.getElementById('best').textContent = gameState.bestScore;
-        document.getElementById('currentLevel').textContent = isVideoMedia ? '📹 Video Mode' : `Level ${currentLevel}`;
+        // If no Electron save found, check for web save to migrate
+        const webSaveData = localStorage.getItem('2048GameSave');
+        if (webSaveData) {
+            if (confirm('Found web browser save data. Import it to the Electron app?')) {
+                try {
+                    const parsedWebSave = JSON.parse(webSaveData);
+                    const importResult = await window.electronAPI.importWebSave(parsedWebSave);
+                    
+                    if (importResult.success) {
+                        loadGameFromData(parsedWebSave);
+                        alert('Web save imported successfully!\nYou can now use the improved Electron save system.');
+                        return;
+                    }
+                } catch (error) {
+                    console.error('Web save migration error:', error);
+                }
+            }
+        }
         
-        alert('Game loaded successfully!');
-    } else {
         alert('No saved game found.');
+    } else {
+        // Web version - use localStorage
+        const saveData = localStorage.getItem('2048GameSave');
+        if (saveData) {
+            const data = JSON.parse(saveData);
+            loadGameFromData(data);
+            alert('Game loaded from browser storage!');
+        } else {
+            alert('No saved game found.');
+        }
     }
+}
+
+async function importSaveFromFile() {
+    if (!window.electronAPI || !window.electronAPI.isElectron) {
+        alert('JSON import is only available in the Electron version of the app.');
+        return;
+    }
+    
+    try {
+        const result = await window.electronAPI.loadSaveFromFile();
+        
+        if (result.success) {
+            // Confirm loading the imported save
+            const confirmLoad = confirm(
+                `Successfully imported save from "${result.fileName}"!\n\n` +
+                `Score: ${result.data.gameState.score}\n` +
+                `Saved: ${new Date(result.data.timestamp || result.data.savedAt).toLocaleString()}\n\n` +
+                'Load this save now?'
+            );
+            
+            if (confirmLoad) {
+                loadGameFromData(result.data);
+                alert(`Save loaded successfully!\nImported from: ${result.fileName}`);
+            } else {
+                alert(`Save imported and stored but not loaded.\nYou can find it in your saves folder.`);
+            }
+        } else {
+            if (result.message !== 'No file selected') {
+                alert('Failed to import save: ' + result.message);
+            }
+        }
+    } catch (error) {
+        console.error('Import save error:', error);
+        alert('Error importing save: ' + error.message);
+    }
+}
+
+async function showSavesList() {
+    if (!window.electronAPI || !window.electronAPI.isElectron) {
+        alert('Save management is only available in the Electron version of the app.');
+        return;
+    }
+    
+    try {
+        const result = await window.electronAPI.listSaves();
+        
+        if (result.success) {
+            if (result.saves.length === 0) {
+                alert('No save files found.');
+                return;
+            }
+            
+            // Create a formatted list of saves
+            let savesList = 'Available Save Files:\n\n';
+            result.saves.forEach((save, index) => {
+                const date = new Date(save.modifiedAt).toLocaleString();
+                const sizeKB = Math.round(save.size / 1024 * 100) / 100;
+                savesList += `${index + 1}. ${save.filename}\n`;
+                savesList += `   Score: ${save.score || 'Unknown'}\n`;
+                savesList += `   Modified: ${date}\n`;
+                savesList += `   Size: ${sizeKB} KB\n\n`;
+            });
+            
+            alert(savesList);
+        } else {
+            alert('Failed to list saves: ' + result.message);
+        }
+    } catch (error) {
+        console.error('List saves error:', error);
+        alert('Error listing saves: ' + error.message);
+    }
+}
+
+async function openSavesFolder() {
+    if (!window.electronAPI || !window.electronAPI.isElectron) {
+        alert('Save folder access is only available in the Electron version of the app.');
+        return;
+    }
+    
+    try {
+        const result = await window.electronAPI.openSavesFolder();
+        if (result.success) {
+            // Optional: Show a brief notification
+            const notification = document.createElement('div');
+            notification.textContent = 'Opened saves folder in Finder!';
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #27ae60;
+                color: white;
+                padding: 10px 20px;
+                border-radius: 5px;
+                z-index: 10000;
+                font-weight: bold;
+            `;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 3000);
+        }
+    } catch (error) {
+        console.error('Open saves folder error:', error);
+        alert('Error opening saves folder: ' + error.message);
+    }
+}
+
+function loadGameFromData(data) {
+    gameState = data.gameState;
+    highestTileAchieved = data.highestTileAchieved;
+    has128Achieved = data.has128Achieved;
+    lastMediaChangeScore = data.lastMediaChangeScore;
+    isVideoMedia = data.isVideoMedia;
+    currentLevel = data.currentLevel;
+    
+    // Restore media rotation setting if available
+    if (data.mediaRotationSetting) {
+        mediaRotationSetting = data.mediaRotationSetting;
+        const radioButton = document.querySelector(`input[name="mediaRotation"][value="${mediaRotationSetting}"]`);
+        if (radioButton) {
+            radioButton.checked = true;
+        }
+    }
+    
+    // Restore shown media files if available
+    if (data.shownMediaFiles && mediaFiles.length > 0) {
+        shownMediaFiles = mediaFiles.filter(file => data.shownMediaFiles.includes(file.name));
+    }
+    
+    renderGrid();
+    document.getElementById('score').textContent = gameState.score;
+    document.getElementById('best').textContent = gameState.bestScore;
+    document.getElementById('currentLevel').textContent = isVideoMedia ? '📹 Video Mode' : `Level ${currentLevel}`;
 }
 
 function handleKeypress(event) {

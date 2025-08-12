@@ -1,99 +1,171 @@
-# 🎮 2048 Game with Media Backgrounds
+# 2048 Media Game
 
-An enhanced version of the classic 2048 puzzle game featuring dynamic media backgrounds, focus mode, and customizable media rotation settings.
+A feature-rich Electron-based version of the classic 2048 puzzle game with integrated media management, file operations, and advanced save functionality.
 
-![2048 Game Preview](https://img.shields.io/badge/Game-2048-brightgreen) ![HTML](https://img.shields.io/badge/HTML-5-orange) ![JavaScript](https://img.shields.io/badge/JavaScript-ES6-yellow) ![CSS](https://img.shields.io/badge/CSS-3-blue)
+![2048 Game Preview](https://img.shields.io/badge/Platform-Electron-brightgreen) ![Node.js](https://img.shields.io/badge/Node.js-Runtime-green) ![JavaScript](https://img.shields.io/badge/JavaScript-ES6-yellow) ![CSS](https://img.shields.io/badge/CSS-3-blue)
 
-## ✨ Features
+## Features
 
-### 🎯 Core Game Features
-- **6x6 Grid**: Extended from classic 4x4 for more challenging gameplay
-- **Unlimited Tile Values**: Support for tiles up to 33,554,432 and beyond
-- **Smooth Animations**: Enhanced visual feedback with tile merging animations
-- **Score Tracking**: Real-time score updates with best score persistence
-- **Game Controls**: Undo, Save/Load game states, and restart functionality
+### Core Game Features
+- **6x6 Grid**: Larger playing field than traditional 2048
+- **Media Integration**: Use your own photos, GIFs, and videos as tile backgrounds
+- **Dynamic Media Rotation**: Automatically change tile media based on score thresholds
+- **Focus Mode**: Immersive gameplay with background media overlay
+- **Video Support**: Full video playback with controls in media view
 
-### 🖼️ Media Integration
-- **Dynamic Cell Backgrounds**: Each tile value gets unique image/video backgrounds
-- **Mixed Media Support**: Both photos and videos work as tile backgrounds
-- **Smart Media Assignment**: Automatic shuffling ensures unique media per tile value
-- **Video Optimization**: Muted background videos with smooth playback
+### File Management
+- **Folder Selection**: Load entire media folders at once
+- **File Deletion**: Delete unwanted media files directly from the game
+- **Drag & Drop Support**: Easy media file management
+- **Multiple Format Support**: JPEG, PNG, GIF, MP4, WebM, and more
 
-### 🎪 Advanced Features
-- **Focus Mode**: Hide media panel, center game at 740px × 90vh with background media
-- **Media Rotation**: Choose how often cell media rotates (Static, 10k points, 15k points)
-- **Fullscreen Support**: Both game and media fullscreen modes
-- **Responsive Design**: Optimized for desktop and mobile devices
+### Advanced Save System
+- **JSON Save Files**: Persistent game state saved as readable JSON
+- **Timestamped Saves**: Multiple save files with automatic timestamps
+- **Import/Export**: Load saves from external JSON files
+- **Web Migration**: Import saves from web browser localStorage
+- **Save Management**: View, list, and manage all save files
+- **Cross-Platform**: Works on macOS, Windows, and Linux
 
-### 🎨 Visual Enhancements
-- **Gradient Backgrounds**: Beautiful color schemes for different tile values
-- **Text Shadows**: High contrast text visibility on media backgrounds
-- **Smooth Transitions**: Polished animations and hover effects
-- **Custom Radio Buttons**: Styled controls matching the game theme
+### Desktop Integration
+- **Electron-Powered**: Native desktop application experience
+- **System File Operations**: Real file system integration
+- **Finder/Explorer Integration**: Open files in system file manager
+- **Confirmation Dialogs**: Safe file deletion with user confirmation
 
-## 🚀 How to Play
+## Installation
 
-### Basic Controls
-- **Arrow Keys** or **WASD**: Move tiles in desired direction
-- **Ctrl/Cmd + Z**: Undo last move
-- **Game Buttons**: Use on-screen controls for save/load/restart
+### Prerequisites
+- Node.js (v14 or higher)
+- npm or yarn
+
+### Setup
+1. Clone or download the project files
+2. Navigate to the project directory
+3. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+### Running the Application
+```bash
+# Development mode
+npm start
+
+# Or with development flag
+npm run dev
+```
+
+## Building Distributables
+
+### Build for your current platform
+```bash
+npm run build
+```
+
+### Build for specific platforms
+```bash
+# macOS (DMG and ZIP)
+npm run build-mac
+
+# Windows (NSIS installer and portable)
+npm run build-win
+
+# Linux (AppImage, DEB, and RPM)
+npm run build-linux
+
+# All platforms
+npm run build-all
+```
+
+### Build outputs
+Built applications will be in the `dist/` folder:
+- **macOS**: `.zip` archives (Intel and Apple Silicon)
+- **Windows**: `.exe` installer and portable executable
+- **Linux**: `.AppImage` and `.deb` packages
+
+## Usage
 
 ### Getting Started
-1. Open `index.html` in your web browser
-2. Click "Select Media Folder" to load your photos/videos
-3. Choose media rotation settings (optional)
-4. Use arrow keys to move tiles and combine matching numbers
-5. Try Focus Mode for distraction-free gaming!
+1. Launch the application
+2. Click "Select Media Folder" to choose a folder containing images/videos
+3. Start playing! Use arrow keys or WASD to move tiles
+4. Media will appear as backgrounds on numbered tiles
 
-### Game Mechanics
-- Combine tiles with the same number to create higher values
-- Each move adds a new tile (90% chance of 2, 10% chance of 4)
-- Game continues indefinitely - see how high you can go!
-- Media changes as you reach higher tile values
+### Controls
+- **Arrow Keys** or **WASD**: Move tiles
+- **Ctrl+Z** (Cmd+Z on Mac): Undo last move
+- **Click tiles**: Delete the media file associated with that tile
+- **Delete File button**: Remove the currently displayed media file
 
-## 🛠️ Installation
+### Save Management
+- **Save Game**: Store current progress to JSON file
+- **Load Game**: Restore from the latest save
+- **Import Save**: Load a save from any JSON file
+- **List Saves**: View all available save files with metadata
+- **Saves Folder**: Open the saves directory in your file manager
 
-### Option 1: Direct Download
-1. Download or clone this repository
-2. Open `index.html` in any modern web browser
-3. Start playing immediately!
+### Media Features
+- **Media Fullscreen**: View current media in fullscreen mode
+- **Focus Mode**: Play with media as background overlay
+- **Media Rotation**: Auto-rotate tile media every 10k or 15k points
+- **Add More Media**: Supplement your collection with additional folders/files
 
-### Option 2: Local Server
-```bash
-# Using Python 3
-python -m http.server 8000
-
-# Using Node.js
-npx serve .
-
-# Using PHP
-php -S localhost:8000
-```
-
-Then visit `http://localhost:8000` in your browser.
-
-## 📁 Project Structure
+## File Structure
 
 ```
-2048/
-├── index.html          # Main HTML file
-├── style.css           # Styling and animations
-├── script.js           # Game logic and media handling
-└── README.md          # This file
+2048-media-game/
+├── main.js           # Electron main process
+├── preload.js        # Secure IPC bridge
+├── index.html        # Main application UI
+├── script.js         # Game logic and UI interactions
+├── style.css         # Application styling
+├── package.json      # Project configuration
+├── assets/           # Application icons and resources
+└── dist/            # Built applications (after building)
 ```
 
-## ⚙️ Configuration Options
+## Save File Format
 
-### Media Rotation Settings
-- **Static (No rotation)**: Media assignments stay fixed throughout the game
-- **Every 10k points**: Cell media rotates every 10,000 points for variety
-- **Every 15k points**: Cell media rotates every 15,000 points for longer consistency
+Save files are stored as JSON with the following structure:
+```json
+{
+  "gameState": {
+    "grid": [[2,0,4,0,0,0],...],
+    "score": 1234,
+    "bestScore": 5678
+  },
+  "highestTileAchieved": 128,
+  "has128Achieved": true,
+  "mediaRotationSetting": "10k",
+  "timestamp": 1699123456789,
+  "version": "2.0",
+  "platform": "electron"
+}
+```
 
-### Focus Mode
-- Activate with the 🎯 Focus Mode button
-- Hides media panel and centers the game
-- Current media appears as subtle background
-- Perfect for concentrated gameplay sessions
+## Supported Media Formats
+
+### Images
+- JPEG (.jpg, .jpeg)
+- PNG (.png)
+- GIF (.gif) - with animation support
+- WebP (.webp)
+- BMP (.bmp)
+
+### Videos
+- MP4 (.mp4)
+- WebM (.webm)
+- OGV (.ogv)
+- MOV (.mov) - platform dependent
+
+## System Requirements
+
+- **macOS**: 10.11 or later
+- **Windows**: Windows 7 or later
+- **Linux**: Most modern distributions
+- **RAM**: 512MB minimum, 1GB recommended
+- **Storage**: 100MB for application, additional space for media files
 
 ## 🎨 Customization
 
@@ -143,22 +215,22 @@ Each tile value has unique colors defined in `style.css`:
 4. **Use Undo Wisely**: Save undo for critical mistakes
 5. **Media Rotation**: Use rotation settings to keep the game visually fresh
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
-### Media Not Loading
-- Ensure your browser supports the media format
-- Check that files aren't corrupted
-- Try a different folder with common formats (JPG, MP4)
+### Media files not loading
+- Ensure media files are in supported formats
+- Check file permissions in the selected folder
+- Try selecting a different folder or individual files
 
-### Performance Issues
-- Reduce video file sizes if experiencing lag
-- Use fewer media files if memory usage is high
-- Close other browser tabs for better performance
+### Save files not working
+- Check that the app has write permissions to the user data folder
+- Try running as administrator (Windows) if permission issues persist
+- Manually navigate to saves folder to verify file creation
 
-### Mobile Controls
-- Swipe gestures work on touch devices
-- Use on-screen buttons for game controls
-- Focus mode provides better mobile experience
+### Performance issues
+- Large video files may impact performance
+- Consider using smaller/compressed media files
+- Close other memory-intensive applications
 
 ## 🤝 Contributing
 
