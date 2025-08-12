@@ -11,7 +11,12 @@
         <div class="header">
             <div class="controls">
                 <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*,video/*">
+                <input type="file" id="additionalFolderInput" webkitdirectory directory multiple accept="image/*,video/*" style="display: none;">
+                <input type="file" id="filesInput" multiple accept="image/*,video/*" style="display: none;">
                 <label for="folderInput" class="folder-btn">Select Media Folder</label>
+                <label for="additionalFolderInput" class="folder-btn add-btn">+ Add More Folders</label>
+                <label for="filesInput" class="folder-btn files-btn">+ Add Individual Files</label>
+                <button id="clearMediaBtn" class="clear-btn">Clear All Media</button>
                 <button id="restartBtn" class="restart-btn">Restart Game</button>
                 <div class="score-container">
                     <div class="score-box">
@@ -57,7 +62,7 @@
                 </div>
                 <div id="mediaContainer">
                     <div class="placeholder">
-                        <p>📁 Select a folder with photos and videos</p>
+                        <p>📁 Select a folder with photos, GIFs, and videos</p>
                     </div>
                 </div>
             </div>

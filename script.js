@@ -2,10 +2,23 @@
 document.addEventListener('DOMContentLoaded', function() {
     console.log('DOM loaded, initializing game...');
     
-    // Add folder input event listener
+    // Add file input event listeners
     const folderInput = document.getElementById('folderInput');
+    const additionalFolderInput = document.getElementById('additionalFolderInput');
+    const filesInput = document.getElementById('filesInput');
+    const clearMediaBtn = document.getElementById('clearMediaBtn');
+    
     if (folderInput) {
         folderInput.addEventListener('change', handleFiles);
+    }
+    if (additionalFolderInput) {
+        additionalFolderInput.addEventListener('change', handleAdditionalFiles);
+    }
+    if (filesInput) {
+        filesInput.addEventListener('change', handleAdditionalFiles);
+    }
+    if (clearMediaBtn) {
+        clearMediaBtn.addEventListener('click', clearAllMedia);
     }
     
     // Set up other event listeners
@@ -35,13 +48,146 @@ let mediaRotationSetting = 'no'; // 'no', '10k', '15k'
 let lastRotationScore = 0; // Track last score when media was rotated
 
 function handleFiles(event) {
+    // This is the main folder selection - replace existing media
     mediaFiles = Array.from(event.target.files);
+    shownMediaFiles = []; // Reset shown files when selecting new primary folder
+    processMediaFiles();
+}
+
+function handleAdditionalFiles(event) {
+    // This adds to existing media files
+    const newFiles = Array.from(event.target.files);
+    
+    // Filter out duplicates based on file name and size (best we can do without full path comparison)
+    const uniqueNewFiles = newFiles.filter(newFile => 
+        !mediaFiles.some(existingFile => 
+            existingFile.name === newFile.name && 
+            existingFile.size === newFile.size && 
+            existingFile.type === newFile.type
+        )
+    );
+    
+    if (uniqueNewFiles.length > 0) {
+        mediaFiles = [...mediaFiles, ...uniqueNewFiles];
+        processMediaFiles();
+        
+        // Show notification of how many files were added
+        const notification = document.createElement('div');
+        notification.textContent = `Added ${uniqueNewFiles.length} new media files!`;
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #27ae60;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            z-index: 10000;
+            font-weight: bold;
+        `;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 3000);
+    } else {
+        // Show notification that no new files were added
+        const notification = document.createElement('div');
+        notification.textContent = 'No new files added (duplicates filtered out)';
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #f39c12;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            z-index: 10000;
+            font-weight: bold;
+        `;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 3000);
+    }
+    
+    // Reset the input values so the same files can be selected again if needed
+    event.target.value = '';
+}
+
+function processMediaFiles() {
     // Filter both image and video files for tile backgrounds
+    // Note: GIFs are included as image/* types and work with the same rules as other images
     const mediaFilesForTiles = mediaFiles.filter(file => file.type.startsWith('image/') || file.type.startsWith('video/'));
     if (mediaFilesForTiles.length > 0) {
         assignTileBackgrounds(mediaFilesForTiles);
     }
     updateMediaStatus();
+}
+
+function clearAllMedia() {
+    if (mediaFiles.length === 0) {
+        alert('No media files to clear.');
+        return;
+    }
+    
+    if (confirm(`Are you sure you want to clear all ${mediaFiles.length} media files?`)) {
+        // Clean up any existing object URLs to prevent memory leaks
+        Object.values(tileBackgrounds).forEach(bg => {
+            if (bg.url) {
+                URL.revokeObjectURL(bg.url);
+            }
+        });
+        
+        // Clear media arrays
+        mediaFiles = [];
+        shownMediaFiles = [];
+        tileBackgrounds = {};
+        
+        // Clear media container
+        const mediaContainer = document.getElementById('mediaContainer');
+        if (mediaContainer) {
+            mediaContainer.innerHTML = '<div class="placeholder"><p>📁 Select a folder with photos, GIFs, and videos</p></div>';
+        }
+        
+        // Reset file inputs
+        document.getElementById('folderInput').value = '';
+        document.getElementById('additionalFolderInput').value = '';
+        document.getElementById('filesInput').value = '';
+        
+        // Update status and re-render grid
+        updateMediaStatus();
+        if (gameGrid) {
+            renderGrid();
+        }
+        
+        // Show notification
+        const notification = document.createElement('div');
+        notification.textContent = 'All media files cleared!';
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #e74c3c;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            z-index: 10000;
+            font-weight: bold;
+        `;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 3000);
+    }
 }
 
 function assignTileBackgrounds(mediaFilesForTiles) {
@@ -79,10 +225,29 @@ function assignTileBackgrounds(mediaFilesForTiles) {
 
 function updateMediaStatus() {
     if (mediaFiles.length > 0) {
-        document.getElementById('mediaStatus').textContent = `Loaded ${mediaFiles.length} media files.`;
+        const imageCount = mediaFiles.filter(file => file.type.startsWith('image/')).length;
+        const videoCount = mediaFiles.filter(file => file.type.startsWith('video/')).length;
+        const gifCount = mediaFiles.filter(file => file.type === 'image/gif').length;
+        
+        let statusText = `Loaded ${mediaFiles.length} media files`;
+        if (imageCount > 0 || videoCount > 0) {
+            const details = [];
+            if (imageCount > 0) {
+                if (gifCount > 0) {
+                    details.push(`${imageCount} images (${gifCount} GIFs)`);
+                } else {
+                    details.push(`${imageCount} images`);
+                }
+            }
+            if (videoCount > 0) details.push(`${videoCount} videos`);
+            statusText += ` (${details.join(', ')})`;
+        }
+        statusText += '.';
+        
+        document.getElementById('mediaStatus').textContent = statusText;
         showRandomMedia();
     } else {
-        document.getElementById('mediaStatus').textContent = 'No media files loaded.';
+        document.getElementById('mediaStatus').textContent = 'Select media sources to display files.';
     }
 }
 
@@ -128,6 +293,7 @@ function showRandomMedia() {
         // Create new media element for left side
         let mediaElement;
         if (file.type.startsWith('image/')) {
+            // This includes animated GIFs (image/gif) which will play automatically
             mediaElement = document.createElement('img');
             mediaElement.src = url;
             mediaElement.alt = file.name;

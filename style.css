@@ -50,7 +50,7 @@ body {
     display: none;
 }
 
-.folder-btn, .restart-btn {
+.folder-btn, .restart-btn, .clear-btn {
     padding: 12px 24px;
     border: none;
     border-radius: 8px;
@@ -65,8 +65,38 @@ body {
     color: white;
 }
 
+.folder-btn.add-btn {
+    background: #27ae60;
+    color: white;
+}
+
+.folder-btn.files-btn {
+    background: #f39c12;
+    color: white;
+}
+
 .folder-btn:hover {
     background: #2980b9;
+    transform: translateY(-2px);
+}
+
+.folder-btn.add-btn:hover {
+    background: #219a52;
+    transform: translateY(-2px);
+}
+
+.folder-btn.files-btn:hover {
+    background: #e67e22;
+    transform: translateY(-2px);
+}
+
+.clear-btn {
+    background: #95a5a6;
+    color: white;
+}
+
+.clear-btn:hover {
+    background: #7f8c8d;
     transform: translateY(-2px);
 }
 
@@ -646,7 +676,7 @@ body {
         gap: 8px;
     }
     
-    .folder-btn, .restart-btn {
+    .folder-btn, .restart-btn, .clear-btn {
         padding: 10px 16px;
         font-size: 14px;
     }
@@ -752,7 +782,7 @@ body {
         gap: 10px;
     }
     
-    .folder-btn, .restart-btn {
+    .folder-btn, .restart-btn, .clear-btn {
         width: 100%;
         max-width: 250px;
     }

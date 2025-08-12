@@ -98,10 +98,15 @@ Then visit `http://localhost:8000` in your browser.
 ## 🎨 Customization
 
 ### Adding Your Media
-1. Click "Select Media Folder" 
-2. Choose a folder containing images (.jpg, .png, .gif) and/or videos (.mp4, .webm, .mov)
-3. Media will be automatically assigned to different tile values
-4. Both the left panel and tile backgrounds will use your media
+1. **Primary Selection**: Click "Select Media Folder" to choose your main media source
+2. **Additional Sources**: Use "+ Add More Folders" to add media from other directories
+3. **Individual Files**: Use "+ Add Individual Files" to cherry-pick specific media files
+4. **Supported Formats**: Images (.jpg, .png, .gif), Videos (.mp4, .webm, .mov)
+5. **Animated GIFs**: Fully supported and will play automatically like videos
+6. **Smart Filtering**: Duplicate files are automatically filtered out when adding new sources
+7. **Clear All**: Use "Clear All Media" to reset and start over
+8. Media will be automatically assigned to different tile values
+9. Both the left panel and tile backgrounds will use your media
 
 ### Tile Value Colors
 Each tile value has unique colors defined in `style.css`:
@@ -126,7 +131,8 @@ Each tile value has unique colors defined in `style.css`:
 - **Preloading**: Videos use metadata preloading for faster startup
 
 ### File Format Support
-- **Images**: JPG, PNG, GIF, WebP, BMP
+- **Images**: JPG, PNG, WebP, BMP
+- **Animated GIFs**: Fully supported with automatic animation playback
 - **Videos**: MP4, WebM, MOV, AVI (browser-dependent)
 
 ## 🎮 Game Strategy Tips
